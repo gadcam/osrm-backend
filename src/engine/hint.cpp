@@ -1,8 +1,7 @@
 #include "engine/hint.hpp"
 #include "engine/base64.hpp"
 #include "engine/datafacade/datafacade_base.hpp"
-
-#include <boost/assert.hpp>
+#include "util/exception.hpp"
 
 #include <algorithm>
 #include <iterator>
@@ -32,7 +31,10 @@ std::string SegmentHint::ToBase64() const
 
 SegmentHint SegmentHint::FromBase64(const std::string &base64Hint)
 {
-    BOOST_ASSERT_MSG(base64Hint.size() == ENCODED_SEGMENT_HINT_SIZE, "Hint has invalid size");
+    // Runtime check, not BOOST_ASSERT: it is compiled out in release builds, and it is the
+    // only thing bounding the decode into a fixed-size SegmentHint (see decodeBase64Bytewise).
+    if (base64Hint.size() != ENCODED_SEGMENT_HINT_SIZE)
+        throw util::exception("Hint has invalid size");
 
     // We need mutability but don't want to change the API
     auto encoded = base64Hint;
@@ -64,8 +66,8 @@ std::string Hint::ToBase64() const
 
 Hint Hint::FromBase64(const std::string &base64Hint)
 {
-    BOOST_ASSERT_MSG(base64Hint.size() % ENCODED_SEGMENT_HINT_SIZE == 0,
-                     "SegmentHint has invalid size");
+    if (base64Hint.size() % ENCODED_SEGMENT_HINT_SIZE != 0)
+        throw util::exception("Hint has invalid size");
 
     auto num_hints = base64Hint.size() / ENCODED_SEGMENT_HINT_SIZE;
     std::vector<SegmentHint> res(num_hints);
