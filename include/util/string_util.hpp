@@ -81,7 +81,9 @@ inline std::size_t URIDecode(const std::string &input, std::string &output)
     std::size_t decoded_length = 0;
     for (decoded_length = 0; src_iter != src_end; ++decoded_length)
     {
-        if (src_iter[0] == '%' && src_iter[1] && src_iter[2] && isxdigit(src_iter[1]) &&
+        // Bounds-check the two hex digits explicitly instead of leaning on the string's
+        // NUL terminator, so a trailing '%' or '%X' can never read past the end.
+        if (src_iter[0] == '%' && src_end - src_iter > 2 && isxdigit(src_iter[1]) &&
             isxdigit(src_iter[2]))
         {
             std::string::value_type a = src_iter[1];
